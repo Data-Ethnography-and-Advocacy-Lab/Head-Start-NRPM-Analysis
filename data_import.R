@@ -69,7 +69,7 @@ pir_import_c <- function(year) {
   if(year %in% c(2021:2022)) {
     pir_data <-
       pir_data |>
-      select(-C.48, -C.24.a.2) |>
+      select(-C.48, -C.24.a.2, -C.28.a) |>
       rename(C.48 = C.47,
              C.47 = C.46,
              C.22 = C.21,
@@ -84,7 +84,11 @@ pir_import_c <- function(year) {
              C.24.a.2 = C.23.a.2,
              C.24.b = C.23.b,
              C.25 = C.24,
-             C.25.b = C.24.b)
+             C.25.b = C.24.b,
+             C.28 = C.27,
+             C.28.a = C.27.a,
+             C.27 = C.26)
+
   }   
   
   pir_data <-
@@ -105,7 +109,10 @@ pir_import_c <- function(year) {
            iep_eligible_during_enrollment = C.24.a.2, 
            iep_eligible_not_services = C.24.b,
            ifsp = C.25, 
-           ifsp_eligible_not_services = C.25.b) 
+           ifsp_eligible_not_services = C.25.b,
+           new_enrolled = C.27,
+           new_enrolled_screened = C.28,
+           identified_followup = C.28.a) 
 }
 
 year <- c(2021:2026)
@@ -236,9 +243,15 @@ non_e_517 <- eo5_17 |>
 
 rm(eo5_17, total5_17, acs1_years)
 
-# DLL Teachers
+ma_poverty_lep_2024_pums <- get_pums(
+  variables = c("POVPIP", "ENG", "AGEP"),
+  state = "MA",
+  survey = "acs1",
+  year = 2024,
+  recode = TRUE
+)
 
-acs1_years <- c(2021, 2022, 2023, 2024)
+# DLL Teachers
 
 pums_recoded_2024 <- read_csv(paste0(temp_path, "pums_recoded_2024.csv"), 
                               name_repair = make.names) |>
@@ -256,6 +269,12 @@ pums_recoded_2021 <- read_csv(paste0(temp_path, "pums_recoded_2021.csv"),
   rename(STATE = ST,
          STATE_label = ST_label) |>
   mutate(YEAR = 2021)
+
+pums_dll_teachers <- rbind(pums_recoded_2024,
+                           pums_recoded_2023,
+                           pums_recoded_2022,
+                           pums_recoded_2021) |>
+  filter(OCCP == 2300 | OCCP == 4600 | OCCP == 2310 | OCCP == 2320) 
 
 #pums_recoded_2024 <- get_pums(
 # variables = c("OCCP", "LANX"),
@@ -303,27 +322,60 @@ pr_pums <- read_ipums_micro(ddi) |>
                                 LANX == "2" ~ "No, speaks only English"),
          STATE = "72",
          STATE_label = "Puerto Rico/PR") |>
+  filter(OCC == 2300 | OCC == 4600 | OCC == 2310 | OCC == 2320)
+
+pr_pums_sum_occ <- pr_pums |>
+  group_by(YEAR, STATE_label, OCCP = OCC) |>
+  summarize(TOTAL_TEACHERS = sum(PWGTP),
+            TOTAL_DLL_TEACHERS = sum(PWGTP[LANX == 1]),
+            STATEWIDE_PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100) |>
+  ungroup()
+
+pr_pums_eec_sum <- pr_pums |>
   filter(OCC == 2300 | OCC == 4600) |>
   group_by(YEAR, STATE_label) |>
   summarize(TOTAL_TEACHERS = sum(PWGTP),
             TOTAL_DLL_TEACHERS = sum(PWGTP[LANX == 1]),
-            STATEWIDE_PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100)
+            STATEWIDE_PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100) |>
+  ungroup()
 
-pums_dll_teachers <- rbind(pums_recoded_2024,
-              pums_recoded_2023,
-              pums_recoded_2022,
-              pums_recoded_2021) |>
+pums_dll_eec_sum <- pums_dll_teachers |>
   filter(OCCP == 2300 | OCCP == 4600) |>
   group_by(YEAR, STATE_label) |>
   summarize(TOTAL_TEACHERS = sum(PWGTP),
             TOTAL_DLL_TEACHERS = sum(PWGTP[LANX == 1]),
             STATEWIDE_PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100) |>
-  rbind(pr_pums)
+  ungroup() |>
+  rbind(pr_pums_eec_sum)
 
-rm(acs1_years, 
-   pums_recoded_2021, 
+pums_dll_teachers_sum_occ <- pums_dll_teachers |>
+  mutate(OCCP = as.numeric(OCCP)) |>
+  group_by(YEAR, STATE_label, OCCP) |>
+  summarize(TOTAL_TEACHERS = sum(PWGTP),
+            TOTAL_DLL_TEACHERS = sum(PWGTP[LANX == 1]),
+            STATEWIDE_PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100) |>
+  ungroup() |>
+  rbind(pr_pums_sum_occ)
+
+ma_language_spoken_home <- 
+  get_acs(
+    geography = "state", 
+    variables = "B16001_002", 
+    summary_var = "B16001_001",
+    state = "MA",
+    year = 2024,
+    survey = "acs5") |>
+  mutate(percent_non_e = round((summary_est - estimate) / summary_est * 100, 1))
+
+rm(pums_recoded_2021, 
    pums_recoded_2022, 
    pums_recoded_2023, 
    pums_recoded_2024,
+   pums_dll_teachers,
    pr_pums,
+   pr_pums_eec_sum,
+   pr_pums_sum_occ,
    ddi)
+
+
+

@@ -4,7 +4,7 @@ subtitle: Data Brief
 date: December 2026
 bibliography: references.bib
 date-format: "MMMM YYYY"
-code-repo: https://github.com/Data-Ethnography-and-Advocacy-Lab/Head-Start-Analysis
+code-repo: https://github.com/Data-Ethnography-and-Advocacy-Lab/Head-Start-NRPM-Analysis
 thanks: "Thanks are due to Michelle Haimowitz of the Massachusetts Head Start Association, who provided invaluable guidance and feedback on development of this brief."
 author:
   - name: Nicole Choi
@@ -45,7 +45,8 @@ options(scipen = 999)
 
 source("data_cleaning.R")
 
-hs_palette <- c("#e51937","#0063a6","#F18F01","#499f68","#84dcc6","#693668","#373d20","#717744")
+hs_palette <- c("#e83f6f","#2274a5","#ffbf00","#32936f","#84dcc6","#693668","#373d20","#717744")
+  #c("#e51937","#0063a6","#F18F01","#499f68","#84dcc6","#693668","#373d20","#717744")
 
 theme_set(theme_minimal(base_size = 16) +
             theme(
@@ -76,7 +77,7 @@ ma_homeless_percent_year <- ed_homeless_under_5 |>
   round(1)
 
 ma_total_hs_homeless_year <- ed_homeless_under_5 |>
-  filter(STATENAME == "MASSACHUSETTS" & YEAR_END == year_current) |>
+  filter(STATENAME == "MASSACHUSETTS" & YEAR_END == year) |>
   select(TOTAL_HS_HOMELESS_ENROLL) |>
   pull()
 
@@ -126,7 +127,7 @@ ma_disabled_percent_year <- disability_under_5 |>
   round(1)
 
 ma_total_hs_disabled_year <- disability_under_5 |>
-  filter(ST == "MA" & YEAR_END == year_current) |>
+  filter(ST == "MA" & YEAR_END == year) |>
   select(HS_DISABLED) |>
   pull() |>
   round(1)
@@ -174,7 +175,7 @@ ma_dll_percent_year <- dll_under_5 |>
   round(1)
 
 ma_total_hs_dll_year <- dll_under_5 |>
-  filter(ST == "MA" & YEAR == year_current) |>
+  filter(ST == "MA" & YEAR == year) |>
   select(HS_DLL) |>
   pull() |>
   round(1)
@@ -225,7 +226,7 @@ ma_dll_teachers_percent_year <- dll_teachers |>
   round(1)
 
 ma_total_hs_dll_teachers_year <- dll_teachers |>
-  filter(State == "MA" & YEAR == year_current) |>
+  filter(State == "MA" & YEAR == year) |>
   select(HS_DLL_TEACHERS_STAFF) |>
   pull() |>
   round(1)
@@ -239,6 +240,54 @@ ma_percent_hs_dll_teachers_year <- dll_teachers |>
 ma_percent_hs_dll_teachers_serves_year <- dll_teachers |>
   filter(State == "MA" & YEAR == year) |>
   select(HS_DLL_SHARE_OF_STATE) |>
+  pull() |>
+  round(1)
+
+dll_teachers_state_rank <-
+  combined_pir |>
+  group_by(pir_year, State) |>
+  summarize(HS_DLL_TEACHERS_STAFF = sum(dll_teachers, na.rm = TRUE),
+            total_preschool_classroom = sum(prek_classroom_teachers, na.rm = TRUE),
+            total_preschool_asst = sum(prek_assistant_teachers, na.rm = TRUE),
+            total_infant_toddler_teacher = sum(inf_tod_classroom_teachers, na.rm = TRUE),
+            total_home_visitor = sum(home_visitors, na.rm = TRUE),
+            total_FCC = sum(fcc_providers, na.rm = TRUE),
+            HS_TEACHERS_STAFF = (total_preschool_classroom + total_preschool_asst + total_infant_toddler_teacher + total_home_visitor + total_FCC),
+            PERCENT_HS_DLL_TEACHERS_STAFF = HS_DLL_TEACHERS_STAFF / HS_TEACHERS_STAFF * 100) |>
+  arrange(desc(PERCENT_HS_DLL_TEACHERS_STAFF)) |>
+  ungroup() |>
+  group_by(pir_year) |>
+  mutate(state_rank = rank(-PERCENT_HS_DLL_TEACHERS_STAFF, ties.method = "min")) |>
+  ungroup()
+
+ma_state_rank_dll_teachers <- dll_teachers_state_rank |>
+  filter(State == "MA" & pir_year == year_current) |>
+  select(state_rank) |>
+  pull() |>
+  round(1)
+
+
+us_percent_dll_secondary_year <- dll_teachers_occ_us |>
+  filter(YEAR == year & OCCP == 2320) |>
+  select(PROP_DLL_TEACHERS) |>
+  pull() |>
+  round(1)
+  
+us_percent_dll_primary_year <- dll_teachers_occ_us |>
+  filter(YEAR == year & OCCP == 2310) |>
+  select(PROP_DLL_TEACHERS) |>
+  pull() |>
+  round(1)
+  
+us_percent_dll_kprek_year <- dll_teachers_occ_us |>
+  filter(YEAR == year & OCCP == 2300) |>
+  select(PROP_DLL_TEACHERS) |>
+  pull() |>
+  round(1)
+
+us_percent_dll_childcare_year <- dll_teachers_occ_us |>
+  filter(YEAR == year & OCCP == 4600) |>
+  select(PROP_DLL_TEACHERS) |>
   pull() |>
   round(1)
 
@@ -297,7 +346,7 @@ Over the past several years, homelessness rates have been on the rise across the
   gutter: 1em,
   headline-box(
    stat-text: "`{r} ma_homeless_percent_year`%",
-   summary-text: "Children Ages 0-5 that are Homeless in MA, 2024"
+   summary-text: "Children Under Age 5 that are Homeless in MA, 2024"
    ),
   headline-box(
    stat-text: "`{r} ma_percent_hs_homeless_year`%",
@@ -318,7 +367,7 @@ The Head Start Act requires HHS to "issue rules to establish policies and proced
 #| classes: wrap-right
 #| out-width: "50%"
 #| label: fig-characteristics
-#| fig-cap: "Homeless Status of Children in MA"
+#| fig-cap: "Primary Nighttime Residence of Children Under Age 5 in MA"
 #| 
 ed_homeless_under_5_char |>
   filter(STATENAME == "MASSACHUSETTS" & !is.na(Characteristics)) |>
@@ -327,55 +376,17 @@ ed_homeless_under_5_char |>
   geom_col(position = "dodge") +
   scale_fill_manual(values = hs_palette) +
   scale_y_continuous() +
-  labs(x = "", y = "Est. Children 0-5", fill = "") +
+  labs(x = "", y = "Est. Children", fill = "") +
   guides(fill = guide_legend(nrow = 2, byrow = TRUE))
 ```
 
-The McKinney-Vento Act defines homeless children as "individuals who lack a fixed, regular, and adequate nighttime residence." In 2024, 66.9% of K-12 homeless students in Massachusetts were not living in emergency or transitional shelters but instead temporarily living with friends or family members, living in hotels or motels, or unsheltered ^[DOE Data; This percentage is the closest we can come to estimating shelter situations for infants and children ages 0 to 5 since many homeless children are not counted until they enrolled in public schools. ]. These children meet the McKinney-Vento Act definition of homelessness, but they do not have shelter intake letters or other service agency records to document their status. We estimate that the proposed changes would leave over 13,000 homeless children ages 0-5 across the state without the means to secure immediate documentation for their enrollment in Head Start.
+The McKinney-Vento Act defines homeless children as "individuals who lack a fixed, regular, and adequate nighttime residence." In 2024, 66.9% of K-12 homeless students in Massachusetts were not living in emergency or transitional shelters but instead temporarily living with friends or family members, living in hotels or motels, or unsheltered ^[Totals for primary nighttime residence were aggregated from the U.S. Department of Education ED Data Facts website (File Spec 118, data group 655); Total K-12 enrollment was sourced from the National Center for Education Statistics (NCES) Common Core of Data (CCD): State Education Agency (SEA) student membership data. This percentage is the closest we can come to estimating shelter situations for infants and children under age 5 since many homeless children are not counted until they are enrolled in public schools.]. These children meet the McKinney-Vento Act definition of homelessness, but they do not have shelter intake letters or other service agency records to document their status. We estimate that the proposed changes would leave over 13,000 homeless children Under Age 5 across the state without the means to secure immediate documentation for their enrollment in Head Start.
 
 # Disability and the NPRM
 
 ## Infant and Toddler Disability in Massachusetts
 
-```{r}
-#| warning: false
-#| message: false
-#| classes: wrap-right
-#| out-width: "50%"
-#| label: fig-disability-over-time
-#| fig-cap: "Children Enrolled in Head Start in Massachusetts"
-
-combined_pir |>
-  mutate(is_ma = case_when(State == "MA" ~ "MA",
-                           State != "MA" ~ "Other States")) |>
-  group_by(pir_year, is_ma) |>
-  filter(!is.na(is_ma)) |>
-  summarize(disabled_children = sum(iep, na.rm = TRUE) - sum(iep_eligible_not_services , na.rm = TRUE) +
-                                sum(ifsp, na.rm = TRUE) - sum(ifsp_eligible_not_services, na.rm = TRUE),
-            total_child_enroll = sum(total_cum_enrollment, na.rm = TRUE)) |>
-  ungroup() |>
-  group_by(pir_year) |>
-  mutate(is_ma = case_when(is_ma == "MA" ~ "MA",
-                           is_ma != "MA" ~ "USA"),
-         disabled_children = case_when(is_ma == "MA" ~ disabled_children,
-                           is_ma == "USA" ~ sum(disabled_children, na.rm = TRUE)),
-         total_child_enroll = case_when(is_ma == "MA" ~ total_child_enroll,
-                           is_ma == "USA" ~ sum(total_child_enroll)),
-         ,
-      percent_disabled = disabled_children / total_child_enroll * 100) |>
-  ggplot(aes(x = pir_year, y = percent_disabled, col = is_ma, group = is_ma)) +
-  geom_line(linewidth = 1) +
-  scale_x_continuous() +
-  scale_y_continuous(limits = c(0,20),
-                     labels = label_percent(scale = 1)) +
-  scale_color_manual(values = hs_palette) +
-  labs(x = "", 
-       y = "% IDEA Enrolled",
-       col = "") #+
-  #geom_text(aes(label = round(percent_homeless, 2)), 
-            #vjust = -0.25) 
-```
-
+IDEA, or the Individuals with Disabilities Education Act, ensures all children have access to education regardless of disability. This means that children served by IDEA are those who require early intervention (e.g., speech or occupational therapy), special education, or another disability-related service. In `r year`, IDEA served `r format(ma_disabled_total_year, big.mark = ",")` students Under Age 5 in Massachusetts. Head Start enrolled `r format(ma_total_hs_disabled_year, big.mark = ",")` (`r ma_percent_hs_disabled_serves_year`%) of those children. Currently, Massachusetts ranks `r ordinal(ma_state_rank_disability)` in the country in the percentage of children enrolled in Head Start who are served by IDEA. In `r year_current`, `r ma_percent_hs_disabled_year`% of children enrolled in Head Start in Massachusetts were receiving IDEA services.
 
 ```{=typst}
 #grid(
@@ -383,7 +394,7 @@ combined_pir |>
   gutter: 1em,
   headline-box(
    stat-text: "`{r} ma_disabled_percent_year`%",
-   summary-text: "Children Ages 0-5 served under IDEA in MA, 2024"
+   summary-text: "Children Under Age 5 served under IDEA in MA, 2024"
    ),
   headline-box(
    stat-text: "`{r} ma_percent_hs_disabled_year`%",
@@ -394,7 +405,110 @@ combined_pir |>
 
 ## Proposed Rule Changes
 
+The Head Start Act requires that programs reserve at least 10% of their enrollment slots for children eligible for services under the Individuals with Disabilities Education Act (IDEA). Performance standards outline more specific requirements for programs to develop individualized plans to ensure that children with disabilities can fully participate in the program. The proposed rule removes requirements to fully accommodate children with disabilities, eliminates the restriction on turning children with disabilities away from the program, and removes the guarantee that children will be served while awaiting IDEA evaluations. It rescinds requirements to provide developmental screenings to all children within 45 days of enrollment, and it also eliminates rules that limit suspensions and ban expulsions of young children from programs on the basis of behavior.
+
+## Impacts of Elminating Guarantees to Serve Children Awaiting Evaluations
+
+```{r}
+ma_disability_eval <- combined_pir |>
+  filter(pir_year == year_current & State == "MA") |>
+  summarize(idea_referred = sum(idea_referred, na.rm = TRUE),
+            idea_not_evaluated = sum(idea_not_evaluated, na.rm = TRUE),
+            percent_not_evaluated = round(idea_not_evaluated/idea_referred * 100, 1),
+            evaluation_pending = sum(evaluation_pending, na.rm = TRUE),
+            percent_evaluation_pending = round(evaluation_pending / idea_not_evaluated * 100, 1),
+            new_enrolled = sum(new_enrolled, na.rm = TRUE),
+            new_enrolled_screened = sum(new_enrolled_screened, na.rm = TRUE),
+            percent_screened = round(new_enrolled_screened / new_enrolled * 100, 1),
+            identified_followup = sum(identified_followup, na.rm = TRUE),
+            percent_followup = round(identified_followup / new_enrolled_screened * 100, 1),
+            .groups = "drop")
+
+ma_disability_eval_2021 <- combined_pir |>
+  filter(pir_year == 2021 & State == "MA") |>
+  summarize(new_enrolled_screened = sum(new_enrolled_screened, na.rm = TRUE),
+            identified_followup = sum(identified_followup, na.rm = TRUE),
+            percent_followup = round(identified_followup / new_enrolled_screened * 100, 1),
+            .groups = "drop")
+
+```
+
+```{r}
+#| warning: false
+#| message: false
+#| classes: wrap-right
+#| out-width: "50%"
+#| label: fig-screened-over-time
+#| fig-cap: "Newly Enrolled Children Screened in Head Start in Massachusetts"
+
+combined_pir |>
+  mutate(is_ma = case_when(State == "MA" ~ "MA",
+                           State != "MA" ~ "Other States")) |>
+  group_by(pir_year, is_ma) |>
+  filter(!is.na(is_ma)) |>
+  summarize(screened_children = sum(new_enrolled_screened, na.rm = TRUE),
+            referred_children = sum(identified_followup, na.rm = TRUE)) |>
+  ungroup() |>
+  group_by(pir_year) |>
+  mutate(is_ma = case_when(is_ma == "MA" ~ "MA",
+                           is_ma != "MA" ~ "USA"),
+         screened_children = case_when(is_ma == "MA" ~ screened_children,
+                           is_ma == "USA" ~ sum(screened_children, na.rm = TRUE)),
+         referred_children = case_when(is_ma == "MA" ~ referred_children,
+                           is_ma == "USA" ~ sum(referred_children)),
+         ,
+      percent_followup = referred_children / screened_children * 100) |>
+  ggplot(aes(x = pir_year, y = percent_followup, col = is_ma, group = is_ma)) +
+  geom_line(linewidth = 1) +
+  scale_x_continuous() +
+  scale_y_continuous(limits = c(10,25),
+                     labels = label_percent(scale = 1)) +
+  scale_color_manual(values = hs_palette) +
+  labs(x = "", 
+       y = "% Requiring Follow-up",
+       col = "") #+
+  #geom_text(aes(label = round(percent_homeless, 2)), 
+            #vjust = -0.25) 
+```
+
+Requirements to complete behavioral screenings of all children within 45 days of enrollment are critical, not only for identifying children that may need accommodations to fully participate in the program, but also for connecting families to early intervention, health services, and special education services. In `r year_current`, `r ma_disability_eval$percent_screened`% of newly enrolled children received screenings within 45 days of enrollment. Head Start is often the one place where children under 5 receive such screenings. Further, over the past five years, the proportion of newly enrolled screened children identified as needing follow-up disability assessment has risen considerably in Massachusetts, from `r ma_disability_eval_2021$percent_followup`% in 2021 to `r ma_disability_eval$percent_followup`% in `r year_current`. The elimination of this requirement would delay identification of children needing support, resulting in missed learning opportunities. 
+
+```{r}
+#| warning: false
+#| message: false
+#| classes: wrap-right
+#| out-width: "50%"
+#| label: fig-awaiting-eval
+#| fig-cap: "Children Referred to IDEA in Head Start in Massachusetts"
+
+combined_pir |>
+  filter(State == "MA") |>
+  group_by(pir_year) |>
+  summarize(idea_referred = sum(idea_referred, na.rm = TRUE),
+            evaluation_pending = sum(evaluation_pending, na.rm = TRUE)) |>
+  pivot_longer(cols = c(idea_referred, evaluation_pending),
+               names_to = "metric",
+               values_to = "total") |>
+  mutate(metric = case_when(metric == "idea_referred" ~ "Referred to IDEA",
+                            TRUE ~ "Pending Evaluation")) |>
+  ggplot(aes(x = pir_year, y = total, fill = metric)) +
+  geom_col() +
+  scale_x_continuous() +
+  scale_y_continuous() +
+  scale_fill_manual(values = hs_palette) +
+  labs(x = "", 
+       y = "Enrolled Children",
+       fill = "") +
+  guides(fill = guide_legend(reverse = TRUE))#+
+  #geom_text(aes(label = round(percent_homeless, 2)), 
+            #vjust = -0.25) 
+```
+
+Relatedly, requirements to provide individualized services to children while they await IDEA evaluation are critical for ensuring that children with individualized needs are not excluded from full participation. At the end of the `r year_current` program year, `r ma_disability_eval$idea_not_evaluated` (`r ma_disability_eval$percent_not_evaluated`%) of Massachusetts Head Start children referred for an IDEA evaluation had yet to receive one. While there are a number of reasons a referred child may be delayed in receiving an evaluation, over the past several years, the most common reason is that the responsible agency has not yet completed it. At the close of `r year_current`, this was the case for `r ma_disability_eval$evaluation_pending` (`r ma_disability_eval$percent_evaluation_pending`%) referred children pending evaluation. The proposed rule would remove existing safeguards for supporting children while they await evaluation.  
+
 # Dual Language Learning and the NPRM
+
+## Dual Language Learning and Education in Massachusetts
 
 ```{r}
 #| warning: false
@@ -424,7 +538,7 @@ combined_pir |>
   ggplot(aes(x = pir_year, y = percent_dll, col = is_ma, group = is_ma)) +
   geom_line(linewidth = 1) +
   scale_x_continuous() +
-  scale_y_continuous(limits = c(30,70),
+  scale_y_continuous(limits = c(20,70),
                      labels = label_percent(scale = 1)) +
   scale_color_manual(values = hs_palette) +
   labs(x = "", 
@@ -434,29 +548,7 @@ combined_pir |>
             #vjust = -0.25) 
 ```
 
-## Dual Language Learning in Massachusetts
-
-
-```{=typst}
-#grid(
-  columns: (1fr, 1fr),
-  gutter: 1em,
-  headline-box(
-   stat-text: "`{r} ma_dll_percent_year`%",
-   summary-text: "Children Ages 0-5 that are Dual Language Learners in MA, 2024"
-   ),
-  headline-box(
-   stat-text: "`{r} ma_percent_hs_dll_year`%",
-   summary-text: "Children Enrolled in Head Start that are Dual Language Learners in MA, 2026"
-   )
-   )
-```
-
-## Proposed Rule Changes
-
-Under current standards, Head Start programs must serve children with suspected disabilities while those children wait to be evaluated for IDEA eligibility. However, the 2026 NPRM would remove that requirement. In Massachusetts the most common reason is an evaluation the responsible agency has not yet completed, meaning these children would lose a guarantee of services while they wait.
-
-# Bilingual Teachers and the NPRM
+Head Start’s definition of Dual Language Learners (DLL) is "children who are acquiring two or more languages at the same time or are learning a second language while developing their first."  In Massachusetts, there were an estimated `r format(ma_dll_total_year, big.mark = ",")` DLLs under age 5 in `r year`, representing over a quarter (`r ma_dll_percent_year`%) of the age group as a whole^[Because the US Census does not collect data on children under the age of 5, we used a proxy method to estimate the number of DLLs under 5 nationwide and in Massachusetts. This is done using data from the US Census 1-year American Community Survey, section B16007: Age by Language Spoken at Home for the Population 5 Years and Over, for the age group 5-17. The number of children who speak a language other than English at home is calculated by subtracting the number of English-only children from the total. This is turned into a percentage, which is then applied to the number of children under the age of 5 nationwide and in Massachusetts.]. Within Head Start, `r format(ma_total_hs_dll_year, big.mark = ",")` DLLs in Massachusetts account for `r ma_percent_hs_dll_year`% of total Head Start enrollment. Head Start serves `r ma_percent_hs_dll_serves_year`% of statewide DLLs under age 5. The rates for Massachusetts are consistently higher than those of the total US. For the percentage of Head Start enrollees who are DLL, the rate in Massachusetts is nearly double the national rate and has increased by 10% (compared to the national increase of 4%) since 2021. Among the states and territories in our dataset, Massachusetts ranks `r ordinal(ma_state_rank_dll)` nationally for the percentage of children enrolled in Head Start who are dual language learners, following only Puerto Rico and California. 
 
 ```{r}
 #| warning: false
@@ -490,7 +582,7 @@ combined_pir |>
   ggplot(aes(x = pir_year, y = percent_dll_teachers_staff, col = is_ma, group = is_ma)) +
   geom_line(linewidth = 1) +
   scale_x_continuous() +
-  scale_y_continuous(limits = c(20,60),
+  scale_y_continuous(limits = c(20,70),
                      labels = label_percent(scale = 1)) +
   scale_color_manual(values = hs_palette) +
   labs(x = "", 
@@ -500,17 +592,22 @@ combined_pir |>
             #vjust = -0.25) 
 ```
 
-## Bilingual Teachers in Massachusetts
+Early education facilities tend to have more flexible credential requirements than K-12 schools, and since teacher training is often monolingual and high-cost, bilingual adults, who are more likely to come from disadvantaged backgrounds, contribute to early education’s more linguistically diverse workforce nationally. Massachusetts is a particularly linguistically diverse state with more than `r ma_language_spoken_home$percent_non_e` of the population over the age of 5 speaking a language other than English. In `r year`, about `r format(ma_dll_teachers_total_year, big.mark = ",")` (`r ma_dll_teachers_percent_year`%) of Massachusetts preschool teachers, kindergarten teachers, and childcare workers speak a language other than English,^[American Community Survey 1-year public use microdata sample, 2024. Filtered to people who speak a language other than English (LANX) and Occupation Codes 2300 (Preschool and Kindergarten Teachers) and 4600 (Childcare Workers).] which is greater than the national percentages for all secondary teachers (`r us_percent_dll_secondary_year`%), primary teachers (`r us_percent_dll_primary_year`%), kindergarten and preschool teachers (`r us_percent_dll_kprek_year`%), and childcare workers (`r us_percent_dll_childcare_year`%). In `r year`, `r format(ma_total_hs_dll_teachers_year, big.mark = ",")` (`r ma_percent_hs_dll_teachers_serves_year`%) of these Massachusetts care workers and early childhood educators worked at Head Start. Currently, Massachusetts ranks `r ordinal(ma_state_rank_dll_teachers)` in the country in terms of the percentage of staff at Head Start that speak a language other than English. In `r year_current`, `r ma_percent_hs_dll_teachers_year`% of Teachers, Assistant Teachers, Home Visitors and Family Child Care providers at Head Start in Massachusetts spoke a language other than English.
 
-## Proposed Rule Changes
-
-The NPRM prohibits preferential hiring for bilingual educators and promoting bilingualism at Head Start. It estimates that about 1 in 3 bilingual Head Start educators would lose their jobs as a result of this change, as it claims that not all bilingual educators could be retrained for English-only instruction. The available census and Head Start data records whether people speak a language other than English, so these figures assume that an educator in the state of Massachusetts most likely speaks English.
-
-The NPRM is especially of concern in Massachusetts, where nearly half of Head Start educators, home visitors, and family childcare providers speak a language other than English. In comparison with the rest of the state, in which only 30% of similar professionals speak another language, Head Start is unique in the amount of multilingual staff it hires. At Head Start, a multilingual staff serve a multilingual student body and multilingual families, but the NPRM puts all three of those groups in jeopardy.
-
-Together, these two graphs show why the NPRM is especially of concern in Massachusetts. As a whole and at Head Start, Massachusetts has a higher proportion of multilingual early educators than the rest of the nation. At Head Start, the proportion of multilingual staff is also increasing faster than the rest of the nation. This means that nearly one third of Head Start staff nationally, and nearly half in Massachusetts, will have to be retrained or are at risk of losing their jobs if the NPRM passes in its current form. This has the potential to be incredibly disruptive in Massachusetts, as nearly half of educators must entirely transform how they teach.
-
-Additionally, the NPRM prohibits preferential hiring and salary incentives for bilingual teachers. Since nearly half of teachers in MA are bilingual, a significant number of them may decide to pursue other opportunities, and recruiting bilingual teachers would become challenging for centers.
+```{=typst}
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 1em,
+  headline-box(
+   stat-text: "`{r} ma_dll_percent_year`%",
+   summary-text: "Children Under Age 5 that are Dual Language Learners in MA, 2024"
+   ),
+  headline-box(
+   stat-text: "`{r} ma_percent_hs_dll_year`%",
+   summary-text: "Children Enrolled in Head Start that are Dual Language Learners in MA, 2026"
+   )
+   )
+```
 
 
 ```{=typst}
@@ -527,4 +624,16 @@ Additionally, the NPRM prohibits preferential hiring and salary incentives for b
    )
 )
 ```
+
+## Proposed Rule Changes
+
+The Head Start Act outlines a number of requirements to support children and families with "limited English proficiency," including tailoring assessments for children with limited English proficiency and providing outreach to parents in a language they understand. Under the current regulations, Head Start programs are required to support bilingualism by designing curricula to support dual language acquisition, hiring staff to support bilingual children, and collecting data on dual language learning. The proposed rule removes these requirements, while also mandating that all instruction be delivered in English only. Head Start programs would incur significant transition costs in the process, as they would be required to replace bilingual educational materials and to retrain, replace, and/or recruit staff. The proposal estimates that about 1 in 3 bilingual Head Start educators would lose their jobs as a result of this change, as it claims that not all bilingual educators could be retrained for English-only instruction.
+
+
+## Impacts
+
+As of 2024, the poverty rate for limited English proficient speakers in Massachusetts (`r ma_poverty_lep_2024$PERCENT_POVERTY_LEP`%) was nearly double that of the state average (`r ma_poverty_lep_2024$PERCENT_POVERTY`%).^[American Community Survey 1-year public use microdata sample, 2024. Poverty is defined as less than or equal to 200% of the Federal Poverty Level, and limited English proficiency is defined as an individual that speaks English less than "very well." Census data on English proficiency is only collected for individuals over the age of 5.] On top of this, children from families with limited English proficiency enroll in publicly funded early childhood programs at significantly lower rates than children that speak English fluently, largely due to parental language barriers and a higher likelihood of other roadblocks like level of education, income, and access to technology. Head Start's dual language instruction is particularly important for creating life opportunities for children experiencing poverty. Research has consistently shown that dual language learners who receive instruction in their home language develop better literacy skills and long-term academic success, including in developing proficiency in English [@BilingualEducationAmericas2023].
+
+Massachusetts Head Start has a higher ratio of dual language learners to bilingual staff than the rest of the nation, with 8.74 dual language learners per educator that speaks a language other than English, compared to the national Head Start average of 7.93. This gap has widened since 2021, when Massachusetts had a ratio of 7.29:1, compared to the national average of 6.62:1. Since the NPRM prohibits preferential hiring for bilingual teachers, and Massachusetts’ early education workforce is less linguistically diverse than Head Start’s (30.1% versus 51.6% speaking a language other than English), if passed, proposed changes could increase this ratio.
+
 

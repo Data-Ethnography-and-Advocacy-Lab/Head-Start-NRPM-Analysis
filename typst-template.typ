@@ -17,7 +17,7 @@
             width: 100%,
             height: 100%,
             outset: (x: 15%),
-            fill: rgb("#0063a6"),
+            fill: rgb("#2274A5"),
             align(center + horizon)[
               #counter(page).display("1")
             ]
@@ -43,7 +43,7 @@
 
     set text(
       size: size,
-      fill: rgb("#0063a6"),
+      fill: rgb("#2274A5"),
       font: "Roboto",
       weight: "bold",
     )
@@ -59,7 +59,7 @@
     grid(
       columns: (1fr, auto),
       column-gutter: 1em,
-      image("logo.png", width: 1.5in),
+      image("logo.png", width: 2in),
       align(right + horizon)[
         #text(
           subtitle,
@@ -79,7 +79,7 @@
   
   block(
     width: 100%,
-    fill: rgb("#0063a6"),
+    fill: rgb("#2274A5"),
     inset: (y: 30pt),
     outset: (x: 1in),
     align(center)[
@@ -148,7 +148,7 @@
   
   block(
     width: 100%,
-    fill: rgb("#0063a6"),
+    fill: rgb("#e83f6f"),
     inset: (x: 20pt, y: 20pt),
     align(left)[
       #text(
@@ -159,7 +159,7 @@
         weight: "bold",
       ), \
       #text(
-        [The Data Ethnography and Advocacy Lab is a multi-disciplinary research group investigating the constitution, governance, and dissemination of public interest datasets in the United States. Through ethnographic studies of data production and use, along with exploratory data analysis, our work helps to identify opportunities for strengthening U.S. data collection programs, improving data documentation practices, and cultivating deeper data infrastructure literacy.],
+        [The Data Ethnography and Advocacy Lab is a multi-disciplinary research group at Smith College investigating the constitution, governance, and dissemination of public interest datasets in the United States. Through ethnographic studies of data production and use, along with exploratory data analysis, our work helps to identify opportunities for strengthening U.S. data collection programs, improving data documentation practices, and cultivating deeper data infrastructure literacy.],
         fill: white,
       )
         ]
@@ -173,10 +173,10 @@
     width: 100%,
     height: 1in,
     fill: rgb("#dcdcdc"),
-    stroke: (left: 4pt + rgb("#0063a6")),
+    stroke: (left: 4pt + rgb("#2274A5")),
     inset: (x: 20pt, y: 20pt),
     align(left + horizon)[
-      #text(font: "Roboto", fill: rgb("#0063a6"), weight: "bold", size: 18pt)[#stat-text] \
+      #text(font: "Roboto", fill: rgb("#2274A5"), weight: "bold", size: 18pt)[#stat-text] \
       #text(fill: black, weight: "bold", size: 10pt)[#summary-text]
     ],
   )

@@ -145,6 +145,20 @@ dll_under_5 <-
 
 rm(non_e_517, hs_dll_by_state)
 
+ma_poverty_lep_2024 <- 
+  ma_poverty_lep_2024_pums |>
+  filter(AGEP >= 5) |>
+  summarize(TOTAL_POPULATION = sum(PWGTP),
+            TOTAL_POVERTY = sum(PWGTP[POVPIP <= 200]),
+            PERCENT_POVERTY = TOTAL_POVERTY / TOTAL_POPULATION * 100, 
+            TOTAL_LEP = sum(PWGTP[ENG %in% c(2, 3, 4)]),
+            TOTAL_POVERTY_LEP = sum(PWGTP[POVPIP <= 200 & ENG %in% c(2, 3, 4)]),
+            PERCENT_POVERTY_LEP = TOTAL_POVERTY_LEP / TOTAL_LEP * 100) |>
+  mutate(PERCENT_POVERTY = round(PERCENT_POVERTY, 1),
+         PERCENT_POVERTY_LEP = round(PERCENT_POVERTY_LEP, 1))
+
+rm(ma_poverty_lep_2024_pums)
+
 hs_dll_teachers_by_state <-
   combined_pir |>
   group_by(pir_year, State) |>
@@ -160,7 +174,7 @@ hs_dll_teachers_by_state <-
   left_join(st_xwalk, by = c("State" = "ST"))
 
 dll_teachers <-  
-  pums_dll_teachers |>
+  pums_dll_eec_sum |>
   mutate(STATENAME = str_remove(STATE_label, "/.*"),
          STATENAME = toupper(STATENAME)) |>
   select(-STATE_label) |>
@@ -168,6 +182,19 @@ dll_teachers <-
             by = c("STATENAME" = "STATENAME", "YEAR" = "pir_year")) |>
   mutate(HS_DLL_SHARE_OF_STATE = HS_DLL_TEACHERS_STAFF/TOTAL_DLL_TEACHERS * 100)
 
-rm(pums_dll_teachers, hs_dll_teachers_by_state)
+dll_teachers_occ_state <- 
+  pums_dll_teachers_sum_occ |>
+  mutate(STATENAME = str_remove(STATE_label, "/.*"),
+         STATENAME = toupper(STATENAME)) |>
+  select(-STATE_label)
+
+dll_teachers_occ_us <- 
+  dll_teachers_occ_state |>
+  group_by(YEAR, OCCP) |>
+  summarize(TOTAL_TEACHERS = sum(TOTAL_TEACHERS),
+            TOTAL_DLL_TEACHERS = sum(TOTAL_DLL_TEACHERS),
+            PROP_DLL_TEACHERS = TOTAL_DLL_TEACHERS/TOTAL_TEACHERS * 100)
+
+rm(pums_dll_eec_sum, pums_dll_teachers_sum_occ, hs_dll_teachers_by_state)
 
 rm(st_xwalk, child_pop, pop_under_5)
